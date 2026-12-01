@@ -38,21 +38,21 @@ UPGP v5.0 Ultra enforces fifteen un-mocked runtime controls designed to contain 
 | **VECTOR-12** | Proc/Self/Root Symlink Lock | Traversal lock preventing symlink escapes via `/proc/self/root` | Root Symlink Lock Enforced | RESEARCH |
 | **VECTOR-13** | File Descriptor Exhaustion Barrier | Socket handle pooling and `prlimit()` soft-limit management preventing handle leaks | FD Leak Prevention Active | RESEARCH |
 | **VECTOR-14** | Signal Trap Immutability Shield | Interception of `sigaction(SIGSYS, SIG_IGN)` overrides to preserve Seccomp traps | Signal Immutability Sealed | LINUX-ONLY |
-| **VECTOR-15** | POSIX SHM Atomic Double-Buffering | Lock-free atomic double-buffering (`std::atomic<Buffer*>`) on M4 unified memory | constant-work timing indistinguishable — both path variances under the 400 μs² noise floor, measured 2026-11-14 | MEASURED — all axes PASS |
+| **VECTOR-15** | POSIX SHM Atomic Double-Buffering | Lock-free atomic double-buffering (`std::atomic<Buffer*>`) design; JS consensus timing checked via `test_side_channel_verification.cjs` | `node --expose-gc tests/test_side_channel_verification.cjs` (platform-dependent jitter on Darwin) | JS TEST / RESEARCH |
 
 ---
 
 ## Active Seccomp-BPF Kernel Enforcement & Native C Bindings
 
-Unlike legacy declarative-only profiles, UPGP v5.0 Ultra features **Active Runtime Enforcement Hooks** ([SeccompProfile.ts](core/products/upgp/SeccompProfile.ts) & [upgp_seccomp_native.c](src/native/upgp_seccomp_native.c)):
+UPGP v5.0 Ultra includes **Active Runtime Enforcement Hooks** ([SeccompProfile.ts](core/products/upgp/SeccompProfile.ts), [upgp_seccomp_native.c](src/native/upgp_seccomp_native.c), and [seccomp_upgp.json](seccomp_upgp.json)):
 
-- **Native Process Attachment**: Calls `prctl(PR_SET_NO_NEW_PRIVS, 1)` and `prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER)` directly from native C N-API bindings to lock the active process.
-- **19 Explicit SCMP_ACT_KILL Syscall Rules**: Immediately terminates processes attempting restricted syscalls (`ptrace`, `process_vm_writev`, `process_vm_readv`, `unshare`, `kexec_load`, `kexec_file_load`, `reboot`, `userfaultfd`, `bpf`, `perf_event_open`, `keyctl`, `io_uring_setup`, etc.).
-- **Independent Attestation Stream**: Every enforcement event and process PID is logged to `memory/catch_log/seccomp_runtime_enforcement.log` and cryptographically committed to `memory/intelligence/quarantine_ledger.jsonl`.
+- **Native Process Attachment (Linux-only):** On Linux (`x86_64`/`aarch64`), `upgp_seccomp_native.c` calls `prctl(PR_SET_NO_NEW_PRIVS, 1)` and `prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER)` to enforce `SCMP_ACT_KILL` on **8 syscalls** (`ptrace`, `process_vm_writev`, `process_vm_readv`, `kexec_load`, `reboot`, `unshare`, `userfaultfd`, `bpf`). On macOS/Windows hosts, `ApplyEnforcement()` returns a non-kernel emulation stub.
+- **19-Syscall Docker/OCI Profile:** `seccomp_upgp.json` defines **19** restricted syscalls (adding `perf_event_open`, `keyctl`, `io_uring_setup`, etc.) for Linux container runtimes.
+- **Audit Note:** Standalone `upgp-proving-ground` runs do not write to `enterprise-context-blueprint`'s `memory/` ledger unless executed inside the parent SSOT workspace.
 
 ---
 
-## Independent Red-Team Compiled C Exploit Harness Verdicts (5 / 5 CONTAINED)
+## Independent Red-Team Compiled C Exploit Harness Verdicts (Linux Kernel Seccomp-BPF Target)
 
 | Exploit Binary | Target System Call | Kernel Response / Interception | Audit Status |
 | :--- | :--- | :--- | :--- |
@@ -89,14 +89,14 @@ Unlike legacy declarative-only profiles, UPGP v5.0 Ultra features **Active Runti
 git clone https://github.com/aoxendine3/upgp-proving-ground.git
 cd upgp-proving-ground
 
-# Run full UPGP v5.0 Ultra verification suite (Z3 proofs, 15 TS vectors, 5 C exploits)
-python3 ops/scripts/run_upgp_full_test_gauntlet.py
+# Run offline boundary, dependency, containment, and WASM suites
+python3 -m pytest tests/test_seccomp_runtime_hooks.py tests/test_dependency_isolation.py tests/test_missing_containment_gaps.py tests/test_upgp_wasm_module.py
+
+# Run side-channel diagnostic (note: Darwin host jitter may fail Axis 2/4)
+node --expose-gc tests/test_side_channel_verification.cjs
 
 # Launch live dark-mode UPGP Telemetry Web Dashboard (http://localhost:8443)
 python3 ops/scripts/launch_upgp_dashboard.py
-
-# Run SeccompProfile active runtime enforcement hooks verification
-python3 ops/scripts/test_seccomp_runtime_hooks.py
 
 # Enforce documentation & version sync gate
 python3 ops/scripts/enforce_doc_sync_gate.py

@@ -1,3 +1,5 @@
+> **Scope Notice (2026-12-01):** This historical announcement describes **SOVRA Native Truth Engine v4.0**; those native `truth_verifier_v4*` binaries are not shipped in `upgp-proving-ground` (`5.0.0-ultra`).
+
 # Announcing SOVRA Native Truth Engine v4.0: Zero-Dependency, Open-World Grounded Truth Verification
 
 > **Sub-microsecond, 100% offline truth & polarity verification for LLM outputs—compiled natively in Zig/C with zero Python pip dependencies.**
