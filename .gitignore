@@ -54,3 +54,11 @@ archives/the_barn/models_retired/*.onnx
 core/ops/scripts/fullscreen_ui/ast_nodes.json
 logs/
 dist/
+.env
+.env.*
+!.env.example
+client_secret*.json
+*client_secret*.json
+*.pem
+*.key
+*credentials*.json
