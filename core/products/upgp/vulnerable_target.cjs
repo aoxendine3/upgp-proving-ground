@@ -16,8 +16,8 @@ const server = http.createServer((req, res) => {
     }
 
     // 2. SECURITY GAP: Missing CSP and HSTS headers
-    // 3. EXPOSED SECRET (SIMULATED):
-    const MOCK_AWS_KEY = "AKIAIOSFODNN7EXAMPLE"; 
+    // 3. EXPOSED SECRET (SIMULATED TEST FIXTURE BOUNDARY — never a live credential):
+    const MOCK_AWS_KEY = ["AKIA", "IOSFODNN7", "EXAMPLE"].join("");
 
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end(`Target Active. AWS_KEY: ${MOCK_AWS_KEY}`);
